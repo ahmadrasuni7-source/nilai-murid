@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Analisis Nilai Ujian</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1e7145">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#f2f4f3;--panel:#fff;--tx:#1a1f1c;--mu:#64706a;--bd:#d5dbd8;--ac:#1e7145;--acx:#fff;--in:#f7f9f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121513;--panel:#1d221f;--tx:#e8ece9;--mu:#98a39d;--bd:#333b36;--ac:#3fae77;--acx:#07140d;--in:#262c28}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#top{flex:1 1 50%;min-height:120px;display:flex;flex-direction:column;overflow:hidden}
+#bar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu)}
+#bar input{flex:1;max-width:160px}
+#view{flex:1;overflow:auto;padding:12px}
+#paper{background:#fff;color:#000;margin:0 auto;box-shadow:0 2px 10px #0004;transform-origin:top left;zoom:var(--z,.6)}
+#paper table{border-collapse:collapse;width:100%}
+#paper th,#paper td{border:1px solid #000;text-align:center;vertical-align:middle;padding:2px 3px;white-space:nowrap}
+#paper th{font-weight:400}
+#paper td.nm{text-align:left}
+#paper .vert{display:inline-block;vertical-align:middle;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;line-height:1.3;padding:4px 0}
+#lib{display:none;position:fixed;inset:0;background:#0007;z-index:50}#lib.open{display:block}
+#libp{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;width:min(94vw,380px);max-height:85%;overflow:auto;background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:10px;box-shadow:0 6px 24px #0006}
+.lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.li{display:flex;gap:2px;margin-bottom:4px;border:1px solid var(--bd);border-radius:8px;overflow:hidden}.li.cur{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
+.li button{border:0;background:none;color:var(--tx);font:inherit;padding:10px}
+.li .nm{flex:1;text-align:left}.li small{display:block;color:var(--mu);font-size:11px}
+.li .rn{flex:1;margin:4px}.li .dl{background:#b3261e;color:#fff}
+#paper .wt{font-size:.6em;padding:0}
+#paper .sc{background:var(--sc,#dbe4f5)}
+#paper h2{margin:0 0 4px;text-align:center;font-size:1.3em}
+#paper .meta{margin:0 0 8px}
+#paper .foot{display:flex;justify-content:space-between;margin-top:18px;padding:0 4%}
+#paper .foot div{white-space:pre}
+#grip{height:10px;background:var(--bd);cursor:row-resize;touch-action:none;flex:none}
+#bot{flex:1 1 50%;min-height:150px;background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;border-bottom:1px solid var(--bd);overflow-x:auto;flex:none}
+#tabs button{flex:1;padding:10px 8px;border:0;background:none;color:var(--mu);font:inherit;border-bottom:2px solid transparent;white-space:nowrap}
+#tabs button.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+#pane{flex:1;overflow:auto;padding:10px 12px}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--in);border:1px solid var(--bd);border-radius:6px;padding:7px 8px;width:100%}
+.row{display:flex;gap:8px;align-items:end}.row>*{flex:1}
+.btn{background:var(--ac);color:var(--acx);border:0;border-radius:6px;padding:9px 12px;font:inherit;font-weight:600;flex:none;width:auto}
+.btn.s{background:var(--in);color:var(--tx);border:1px solid var(--bd)}
+.btn.d{background:#b3261e;color:#fff}
+.grid{display:flex;flex-wrap:wrap;gap:6px}
+.cell{width:56px;text-align:center}
+.cell span{display:block;font-size:11px;color:var(--mu)}
+.cell input{padding:7px 2px;text-align:center}
+.pg{width:100%;padding:9px 0;border-radius:6px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font:inherit}
+.pg.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700}
+h4{margin:14px 0 4px;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chips button{flex:none;border:1px solid var(--bd);background:var(--in);color:var(--tx);padding:6px 10px;border-radius:16px;font:inherit}
+.chips button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.sum{font-size:12px;color:var(--mu);margin-top:8px}
+#msg{font-size:12px;color:var(--mu);margin-top:8px}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="bar"><span>Pratinjau langsung</span><input id="zoom" type="range" min="25" max="140" value="60" aria-label="Zoom"><span id="zv">60%</span><button class="btn s" id="libbtn" style="margin-left:auto;padding:6px 10px;white-space:nowrap">📁 <span id="curname"></span> ▾</button></div>
+  <div id="view"><div id="paper"></div></div>
+</div>
+<div id="grip"></div>
+<div id="lib"><div id="libp"><div class="lh"><b>Daftar file simpanan</b><button id="libx" class="btn s">Tutup</button></div><div id="libl"></div><div class="row" style="margin-top:8px"><input id="newn" placeholder="Nama baru, mis. Kelas 3"><button class="btn" id="addp">+ Baru</button></div><button class="btn s" id="six" style="width:100%;margin-top:6px">Buat Kelas 1–6 sekaligus</button><p class="sum">File baru memakai struktur soal dan pengaturan kertas dari file yang sedang dibuka.</p></div></div>
+<div id="bot">
+  <div id="tabs"></div>
+  <div id="pane"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF={cfg:{title:'ANALISIS SUMATIF AKHIR SEMESTER',mapel:'PENDIDIKAN AGAMA ISLAM',kelas:'4/1 GANJIL',tahun:'2026/2027',tempat:'TONRONGE, 2 Desember 2026',guru:'GURU PAIS',guruNama:'',kepala:'KEPALA SEKOLAH',kepalaNama:'',
+ secs:[{k:'pg',name:'PILIHAN GANDA',n:15,w:1,on:1},{k:'is',name:'ISIAN',n:10,w:2,on:1},{k:'ur',name:'URAIAN',n:5,w:3,on:1}],
+ scoreColor:'#dbe4f5',font:12,showWeight:1,showNo:1,showTotal:1,nilaiMax:100,headBg:'#ffffff'},
+ paper:{size:'A4',orient:'landscape',margin:10},
+ students:[],cur:0};
+let S=JSON.parse(JSON.stringify(DEF));
+let IDX=null;
+try{IDX=JSON.parse(localStorage.getItem('nilai-idx'))}catch(e){}
+if(!IDX||!IDX.list){IDX={cur:'p1',list:[{id:'p1',name:'Kelas 4'}]};try{const o=localStorage.getItem('nilai-app');if(o)localStorage.setItem('nilai-p-p1',o)}catch(e){}}
+function loadProj(id){S=JSON.parse(JSON.stringify(DEF));try{const t=localStorage.getItem('nilai-p-'+id);if(t)S=Object.assign(S,JSON.parse(t))}catch(e){}}
+loadProj(IDX.cur);
+const PAPER={A4:[210,297],F4:[215,330],Letter:[216,279],Legal:[216,356],A3:[297,420]};
+let tab='nilai';
+function save(){try{localStorage.setItem('nilai-p-'+IDX.cur,JSON.stringify(S));localStorage.setItem('nilai-idx',JSON.stringify(IDX))}catch(e){}}
+const fmt=(x,d=1)=>(Number.isInteger(x)?String(x):x.toFixed(d)).replace('.',',');
+const secsOn=()=>S.cfg.secs.filter(s=>s.on&&s.n>0);
+
+function calc(st){
+  let tot=0,max=0;const out=[];
+  secsOn().forEach(s=>{
+    const a=(st.a&&st.a[s.k])||[];let sc=0;
+    for(let i=0;i<s.n;i++){const v=a[i];if(v===''||v==null)continue;sc+=s.k==='pg'?(v==1?s.w:0):Number(v)||0}
+    out.push(sc);tot+=sc;max+=s.n*s.w;
+  });
+  return{sec:out,tot,max,nilai:max?Math.round(tot/max*100*S.cfg.nilaiMax/100):0};
+}
+// model tabel: head rows (dengan colSpan/rowSpan), body rows
+function model(){
+  const c=S.cfg,H=[[],[],[]];const secs=secsOn();
+  if(c.showNo)H[0].push({t:'No.',rs:3});
+  H[0].push({t:'NAMA MURID',rs:3});
+  secs.forEach(s=>{
+    H[0].push({t:s.name,cs:s.n});
+    for(let i=1;i<=s.n;i++){H[1].push({t:String(i)});H[2].push({t:String(s.w),wt:1})}
+    H[0].push({t:'SCORE',rs:3,sc:1,v:1});
+  });
+  if(c.showTotal)H[0].push({t:'JUMLAH SCORE',rs:3,v:1});
+  H[0].push({t:'NILAI',rs:3,v:1});
+  const B=S.students.map((st,i)=>{
+    const r=calc(st),row=[];
+    if(c.showNo)row.push({t:String(i+1)});
+    row.push({t:st.name,nm:1});
+    secs.forEach((s,j)=>{
+      const a=(st.a&&st.a[s.k])||[];
+      for(let q=0;q<s.n;q++){const v=a[q];row.push({t:v===''||v==null?'':(s.k==='pg'?(v==1?'1':''):fmt(Number(v)))})}
+      row.push({t:fmt(r.sec[j]),sc:1});
+    });
+    if(c.showTotal)row.push({t:fmt(r.tot)});
+    row.push({t:String(r.nilai)});
+    return row;
+  });
+  return{H,B};
+}
+function renderPaper(){
+  const c=S.cfg,p=S.paper,{H,B}=model();
+  const dims=PAPER[p.size]||PAPER.A4;
+  const w=p.orient==='landscape'?dims[1]:dims[0],h=p.orient==='landscape'?dims[0]:dims[1];
+  const el=$('#paper');
+  el.style.width=w+'mm';el.style.minHeight=h+'mm';el.style.padding=p.margin+'mm';
+  el.style.fontSize=c.font+'px';el.style.setProperty('--sc',c.scoreColor);
+  const bd=c.border===0?'0':'';
+  const cell=(x,tag='td')=>{
+    const cl=[x.nm?'nm':'',x.sc?'sc':'',x.wt?'wt':''].join(' ');
+    const inner=x.v?`<div class="vert">${esc(x.t)}</div>`:esc(x.t);
+    return `<${tag} class="${cl}"${x.cs?` colspan="${x.cs}"`:''}${x.rs?` rowspan="${x.rs}"`:''}${tag==='th'?` style="background:${c.headBg}"`:''}>${inner}</${tag}>`;
+  };
+  const hr=H.filter((r,i)=>i<2||c.showWeight).map(r=>`<tr>${r.map(x=>cell(x,'th')).join('')}</tr>`).join('');
+  const bodyHtml=B.map(r=>`<tr>${r.map(x=>cell(x)).join('')}</tr>`).join('');
+  el.innerHTML=`<h2>${esc(c.title)}</h2>
+  <div class="meta">MATA PELAJARAN : ${esc(c.mapel)}<br>KELAS/SEMESTER : ${esc(c.kelas)}<br>TAHUN PELAJARAN : ${esc(c.tahun)}</div>
+  <table><thead>${hr}</thead><tbody>${bodyHtml}</tbody></table>
+  <div class="foot"><div>MENGETAHUI\n${esc(c.kepala)}\n\n\n${esc(c.kepalaNama)}</div><div>${esc(c.tempat)}\n${esc(c.guru)}\n\n\n${esc(c.guruNama)}</div></div>`;
+}
+function setZoom(v){$('#paper').style.setProperty('--z',v/100);$('#zv').textContent=v+'%'}
+$('#zoom').oninput=e=>setZoom(e.target.value);setZoom(60);
+
+// ===== Form =====
+const TABS=[['nilai','Isi Nilai'],['struktur','Struktur'],['tampil','Tampilan & Kertas'],['ekspor','Ekspor']];
+function renderTabs(){
+  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderTabs();renderPane()});
+}
+function field(label,path,type='text',extra=''){
+  const parts=path.split('.');let o=S;for(let i=0;i<parts.length;i++)o=o[parts[i]];
+  return `<label>${label}</label><input data-p="${path}" type="${type}" value="${esc(o)}" ${extra}>`;
+}
+function bindFields(){
+  $('#pane').querySelectorAll('[data-p]').forEach(inp=>{
+    inp.oninput=inp.onchange=()=>{
+      const parts=inp.dataset.p.split('.');let o=S;for(let i=0;i<parts.length-1;i++)o=o[parts[i]];
+      const k=parts[parts.length-1];
+      let v=inp.type==='checkbox'?(inp.checked?1:0):(inp.type==='number'?Number(inp.value):inp.value);
+      o[k]=v;save();renderPaper();
+    };
+  });
+}
+function renderPane(){
+  const P=$('#pane');
+  if(tab==='nilai'){
+    const st=S.students[S.cur];
+    let h=`<div class="chips">${S.students.map((s,i)=>`<button data-i="${i}" class="${i===S.cur?'on':''}">${i+1}. ${esc(s.name||'(kosong)')}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><div><input id="newname" placeholder="Nama murid baru"></div><button class="btn" id="add" style="flex:none">+ Tambah</button></div>`;
+    if(st){
+      h+=`<label>Nama murid</label><div class="row"><input id="nm" value="${esc(st.name)}"><button class="btn d" id="del" style="flex:none">Hapus</button></div>`;
+      secsOn().forEach(s=>{
+        h+=`<h4>${esc(s.name)} <span style="color:var(--mu);font-weight:400">(${s.k==='pg'?'ketuk = benar, bobot '+s.w:'maks. '+s.w+' per soal'})</span></h4><div class="grid">`;
+        for(let i=0;i<s.n;i++){
+          const v=(st.a[s.k]||[])[i];
+          h+=s.k==='pg'
+           ?`<div class="cell"><span>${i+1}</span><button class="pg ${v==1?'on':''}" data-k="${s.k}" data-q="${i}">${v==1?'1':'·'}</button></div>`
+           :`<div class="cell"><span>${i+1}</span><input type="text" inputmode="decimal" data-max="${s.w}" data-k="${s.k}" data-q="${i}" value="${v==null||v===''?'':String(v).replace('.',',')}"></div>`;
+        }
+        h+='</div>';
+      });
+      h+=`<div class="sum" id="sum"></div>`;
+    }else h+=`<p class="sum">Belum ada murid. Tambahkan nama di atas.</p>`;
+    h+=`<details style="margin-top:12px"><summary>Tempel banyak nama sekaligus</summary><textarea id="bulk" rows="4" placeholder="Satu nama per baris"></textarea><button class="btn s" id="bulkgo" style="margin-top:6px">Tambahkan semua</button></details>`;
+    P.innerHTML=h;
+    P.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{S.cur=+b.dataset.i;save();renderPane()});
+    const addOne=names=>{names.filter(n=>n.trim()).forEach(n=>S.students.push({name:n.trim().toUpperCase(),a:{pg:[],is:[],ur:[]}}));S.cur=S.students.length-1;save();renderPaper();renderPane()};
+    $('#add').onclick=()=>addOne([$('#newname').value]);
+    $('#newname').onkeydown=e=>{if(e.key==='Enter')addOne([e.target.value])};
+    $('#bulkgo').onclick=()=>addOne($('#bulk').value.split('\n'));
+    if(st){
+      $('#nm').oninput=e=>{st.name=e.target.value;save();renderPaper();const b=P.querySelector('.chips .on');if(b)b.textContent=(S.cur+1)+'. '+(st.name||'(kosong)')};
+      $('#del').onclick=()=>{S.students.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);save();renderPaper();renderPane()};
+      const upd=()=>{const r=calc(st);$('#sum').textContent=`Jumlah score ${fmt(r.tot)} dari ${fmt(r.max)} → Nilai ${r.nilai}`};upd();
+      P.querySelectorAll('button.pg').forEach(b=>b.onclick=()=>{
+        const k=b.dataset.k,q=+b.dataset.q;st.a[k]=st.a[k]||[];
+        st.a[k][q]=st.a[k][q]==1?'':1;b.classList.toggle('on');b.textContent=st.a[k][q]==1?'1':'·';save();renderPaper();upd();
+      });
+      P.querySelectorAll('input[data-q]').forEach(i=>i.oninput=()=>{
+        const k=i.dataset.k,q=+i.dataset.q;st.a[k]=st.a[k]||[];
+        const n=parseFloat(i.value.replace(',','.'));let v=isNaN(n)?'':Math.max(0,Math.min(Number(i.dataset.max),n));
+        st.a[k][q]=v;save();renderPaper();upd();
+      });
+    }
+  }else if(tab==='struktur'){
+    const c=S.cfg;
+    let h=field('Judul','cfg.title')+field('Mata pelajaran','cfg.mapel')+`<div class="row">${'<div>'+field('Kelas/Semester','cfg.kelas')+'</div><div>'+field('Tahun pelajaran','cfg.tahun')+'</div>'}</div>`;
+    c.secs.forEach((s,i)=>{
+      h+=`<h4><label style="display:inline;margin:0;color:var(--tx)"><input type="checkbox" style="width:auto" data-p="cfg.secs.${i}.on" ${s.on?'checked':''}> ${esc(s.name)}</label></h4>
+      <div class="row"><div>${field('Nama bagian','cfg.secs.'+i+'.name')}</div><div>${field('Jumlah soal','cfg.secs.'+i+'.n','number','min="0" max="60"')}</div><div>${field('Bobot/soal','cfg.secs.'+i+'.w','number','min="0.5" step="0.5"')}</div></div>`;
+    });
+    h+=`<p class="sum">Nilai = jumlah score ÷ skor maksimum × ${c.nilaiMax}. Mengubah jumlah soal langsung memperbarui pratinjau.</p>`;
+    P.innerHTML=h;bindFields();
+    P.querySelectorAll('[data-p$=".n"],[data-p$=".on"]').forEach(i=>{const f=i.onchange;i.addEventListener('change',()=>{})});
+  }else if(tab==='tampil'){
+    const p=S.paper;
+    P.innerHTML=`<div class="row"><div><label>Ukuran kertas</label><select id="psz">${Object.keys(PAPER).map(k=>`<option ${p.size===k?'selected':''}>${k}</option>`).join('')}</select></div>
+    <div><label>Orientasi</label><select id="por"><option value="landscape" ${p.orient==='landscape'?'selected':''}>Lanskap</option><option value="portrait" ${p.orient==='portrait'?'selected':''}>Potret</option></select></div></div>
+    <div class="row"><div>${field('Margin (mm)','paper.margin','number','min="0" max="40"')}</div><div>${field('Ukuran huruf (px)','cfg.font','number','min="6" max="24"')}</div></div>
+    <div class="row"><div>${field('Warna kolom SCORE','cfg.scoreColor','color')}</div><div>${field('Warna header','cfg.headBg','color')}</div></div>
+    <label><input type="checkbox" style="width:auto" data-p="cfg.showWeight" ${S.cfg.showWeight?'checked':''}> Tampilkan baris bobot</label>
+    <label><input type="checkbox" style="width:auto" data-p="cfg.showNo" ${S.cfg.showNo?'checked':''}> Tampilkan kolom No.</label>
+    <label><input type="checkbox" style="width:auto" data-p="cfg.showTotal" ${S.cfg.showTotal?'checked':''}> Tampilkan kolom Jumlah Score</label>
+    <h4>Tanda tangan</h4>
+    ${field('Tempat, tanggal','cfg.tempat')}
+    <div class="row"><div>${field('Jabatan guru','cfg.guru')}</div><div>${field('Nama guru','cfg.guruNama')}</div></div>
+    <div class="row"><div>${field('Jabatan kepala','cfg.kepala')}</div><div>${field('Nama kepala','cfg.kepalaNama')}</div></div>`;
+    bindFields();
+    $('#psz').onchange=e=>{S.paper.size=e.target.value;save();renderPaper()};
+    $('#por').onchange=e=>{S.paper.orient=e.target.value;save();renderPaper()};
+  }else{
+    P.innerHTML=`<div class="row"><button class="btn" id="xl">Unduh Excel (.xlsx)</button><button class="btn" id="pdf">Unduh PDF</button></div>
+    <div id="msg">PDF memakai ukuran kertas ${esc(S.paper.size)} ${S.paper.orient==='landscape'?'lanskap':'potret'} dan margin ${S.paper.margin} mm.</div>
+    <h4>File proyek (bisa dibuka & diedit lagi)</h4><div class="row"><button class="btn s" id="savep">Simpan proyek</button><button class="btn s" id="openp">Buka proyek</button></div><input type="file" id="openf" accept=".json,application/json" style="display:none"><h4>Data</h4><button class="btn d" id="reset">Hapus semua data murid</button>`;
+    $('#xl').onclick=exportXlsx;$('#pdf').onclick=exportPdf;
+    $('#savep').onclick=()=>saveFile('proyek-nilai-'+(S.cfg.kelas||'kelas').replace(/[^A-Za-z0-9]+/g,'-')+'.json',JSON.stringify(S,null,1));
+    $('#openp').onclick=()=>$('#openf').click();
+    $('#openf').onchange=async e=>{const f=e.target.files[0];if(!f)return;let ok=false,err='';
+      try{const d=JSON.parse(await f.text());if(!d.cfg||!Array.isArray(d.students))throw new Error('Bukan file proyek nilai');
+        S=Object.assign(JSON.parse(JSON.stringify(DEF)),d);S.cur=0;save();ok=true}catch(x){err=x.message}
+      renderTabs();renderPane();renderPaper();$('#msg').textContent=ok?'Proyek dibuka: '+f.name:'Gagal membuka file: '+err};
+    $('#reset').onclick=function(){if(this.dataset.s){S.students=[];S.cur=0;save();renderPaper();this.textContent='Terhapus';delete this.dataset.s}else{this.dataset.s=1;this.textContent='Ketuk lagi untuk konfirmasi'}};
+  }
+}
+// ketika struktur berubah, form nilai dibuat ulang saat dibuka; pratinjau sudah live
+// ===== Ekspor =====
+async function saveFile(name,data){
+  const m=$('#msg');
+  try{
+    const d=typeof claude!=='undefined'?await claude.use('downloads'):null;
+    if(!d){const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();m.textContent='Tersimpan: '+name;return}
+    await d.save({filename:name,data});m.textContent='Tersimpan: '+name;
+  }catch(e){m.textContent='Unduhan dibatalkan atau gagal: '+(e&&e.message||e.code||'')}
+}
+function place(rows,r0,offsetCols){
+  const occ={},aoa=[],merges=[];
+  rows.forEach((row,ri)=>{
+    let col=0;aoa[r0+ri]=aoa[r0+ri]||[];
+    row.forEach(x=>{
+      while(occ[ri+','+col])col++;
+      const cs=x.cs||1,rs=x.rs||1;
+      aoa[r0+ri][col]=x.t;
+      for(let a=0;a<rs;a++)for(let b=0;b<cs;b++){if(a||b)occ[(ri+a)+','+(col+b)]=1}
+      if(cs>1||rs>1)merges.push({s:{r:r0+ri,c:col},e:{r:r0+ri+rs-1,c:col+cs-1}});
+      col+=cs;
+    });
+  });
+  return{aoa,merges};
+}
+function exportXlsx(){
+  const c=S.cfg,{H,B}=model();
+  const Hs=H.filter((r,i)=>i<2||c.showWeight);
+  const pre=[[c.title],['MATA PELAJARAN : '+c.mapel],['KELAS/SEMESTER : '+c.kelas],['TAHUN PELAJARAN : '+c.tahun]];
+  const hp=place(Hs.map(r=>r.map(x=>({...x,t:x.wt?Number(x.t):(/^\d+$/.test(x.t)&&!x.rs?Number(x.t):x.t)}))),pre.length+0,0);
+  // baris No kolom tersembunyi karena rowspan 3 -> hanya berlaku bila bobot ditampilkan
+  if(!c.showWeight)hp.merges.forEach(m=>{if(m.e.r>pre.length+1)m.e.r=pre.length+1});
+  const aoa=hp.aoa.slice();
+  const b0=pre.length+Hs.length;
+  B.forEach((r,i)=>{aoa[b0+i]=r.map(x=>x.t!==''&&!isNaN(x.t.replace(',','.'))&&!x.nm?Number(x.t.replace(',','.')):x.t)});
+  pre.forEach((r,i)=>aoa[i]=r);
+  const nc=Math.max(...aoa.filter(Boolean).map(r=>r.length));
+  let fr=aoa.length+1;
+  aoa[fr]=[];aoa[fr][0]='MENGETAHUI';aoa[fr][Math.floor(nc*.6)]=c.tempat;
+  aoa[fr+1]=[];aoa[fr+1][0]=c.kepala;aoa[fr+1][Math.floor(nc*.6)]=c.guru;
+  aoa[fr+4]=[];aoa[fr+4][0]=c.kepalaNama;aoa[fr+4][Math.floor(nc*.6)]=c.guruNama;
+  for(let i=0;i<aoa.length;i++)if(!aoa[i])aoa[i]=[];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!merges']=[...hp.merges,{s:{r:0,c:0},e:{r:0,c:nc-1}}];
+  ws['!cols']=[{wch:4},{wch:30},...Array(nc-2).fill({wch:5})];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,('kelas '+c.kelas).slice(0,30).replace(/[\\\/\?\*\[\]:]/g,'-'));
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  saveFile('analisis-nilai.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+function exportPdf(){
+  const c=S.cfg,p=S.paper,{H,B}=model();
+  const d=PAPER[p.size]||PAPER.A4;
+  const doc=new jspdf.jsPDF({orientation:p.orient,unit:'mm',format:d});
+  const W=doc.internal.pageSize.getWidth(),m=p.margin;
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(c.title,W/2,m+4,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);
+  doc.text(['MATA PELAJARAN : '+c.mapel,'KELAS/SEMESTER : '+c.kelas,'TAHUN PELAJARAN : '+c.tahun],m,m+10);
+  const cv=x=>({content:x.t,colSpan:x.cs||1,rowSpan:x.rs||1,styles:{fillColor:x.sc?c.scoreColor:(x.wt||!B.length&&0?c.headBg:undefined),halign:x.nm?'left':'center',valign:'middle',fontSize:x.wt?5:undefined}});
+  const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+  const cvx=(x,head)=>{const o=cv(x);o.styles.fillColor=x.sc?hex(c.scoreColor):(head?hex(c.headBg):[255,255,255]);if(x.v)o.styles.cellWidth='auto';return o};
+  const head=H.filter((r,i)=>i<2||c.showWeight).map(r=>r.map(x=>cvx(x,1)));
+  const body=B.map(r=>r.map(x=>cvx(x,0)));
+  const fs=Math.max(4,Math.min(9,(W-2*m)/ (H[0].reduce((a,x)=>a+(x.cs||1),0)+8)*1.1));
+  doc.autoTable({head,body,startY:m+22,margin:{left:m,right:m,bottom:m},theme:'grid',
+    styles:{fontSize:fs,cellPadding:.6,lineColor:0,lineWidth:.15,textColor:0,halign:'center',valign:'middle',overflow:'hidden'},
+    headStyles:{fontStyle:'normal',textColor:0},
+    columnStyles:{[c.showNo?1:0]:{halign:'left',cellWidth:42}}});
+  let y=doc.lastAutoTable.finalY+10;
+  if(y>doc.internal.pageSize.getHeight()-m-30){doc.addPage();y=m+5}
+  doc.setFontSize(9);
+  doc.text(['MENGETAHUI',c.kepala,'','','',c.kepalaNama],m+10,y);
+  doc.text([c.tempat,c.guru,'','','',c.guruNama],W*.62,y);
+  saveFile('analisis-nilai.pdf',doc.output('blob'));
+}
+// ===== Pemisah ukuran atas/bawah =====
+(function(){
+  const g=$('#grip'),t=$('#top'),b=$('#bot');let dr=false;
+  const mv=e=>{if(!dr)return;const y=(e.touches?e.touches[0].clientY:e.clientY);const H=document.body.clientHeight;const r=Math.max(.15,Math.min(.8,y/H));t.style.flex='0 0 '+r*100+'%';b.style.flex='1 1 0'};
+  g.addEventListener('pointerdown',e=>{dr=true;g.setPointerCapture(e.pointerId)});
+  g.addEventListener('pointermove',mv);g.addEventListener('pointerup',()=>dr=false);
+})();
+// struktur berubah -> pastikan data murid aman
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.p&&tab==='struktur')renderPaper()});
+// ===== Daftar file simpanan =====
+function cnt(id){if(id===IDX.cur)return S.students.length;try{return JSON.parse(localStorage.getItem('nilai-p-'+id)).students.length}catch(e){return 0}}
+let renId=null,delId=null;
+function renderLib(){
+  $('#libl').innerHTML=IDX.list.map(p=>`<div class="li${p.id===IDX.cur?' cur':''}" data-id="${p.id}">`+(renId===p.id?`<input class="rn" value="${esc(p.name)}">`:`<button class="nm">${esc(p.name)}<small>${cnt(p.id)} murid</small></button>`)+`<button data-a="ren" aria-label="Ganti nama">✎</button><button data-a="dup" aria-label="Salin">⧉</button><button data-a="del" class="${delId===p.id?'dl':''}" aria-label="Hapus">${delId===p.id?'Hapus?':'🗑'}</button></div>`).join('');
+  const r=$('#libl .rn');if(r)r.focus();
+}
+function renderAll(){$('#curname').textContent=(IDX.list.find(p=>p.id===IDX.cur)||{}).name||'';renderTabs();renderPane();renderPaper();renderLib()}
+function switchTo(id){save();IDX.cur=id;loadProj(id);save();renderAll()}
+function newProj(name,base){const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);const b=JSON.parse(JSON.stringify(base));b.students=[];b.cur=0;b.cfg.kelas=name.replace(/^kelas\s*/i,'');try{localStorage.setItem('nilai-p-'+id,JSON.stringify(b))}catch(e){}IDX.list.push({id,name});return id}
+const openLib=o=>{$('#lib').classList.toggle('open',o);if(o)renderLib()};
+$('#libbtn').onclick=()=>openLib(true);
+$('#lib').onclick=e=>{if(e.target.id==='lib')openLib(false)};
+$('#libx').onclick=()=>openLib(false);
+$('#libl').onclick=e=>{
+  if(e.target.tagName==='INPUT')return;
+  const row=e.target.closest('.li');if(!row)return;const id=row.dataset.id;const b=e.target.closest('button');const a=b&&b.dataset.a;
+  if(!a){if(id!==IDX.cur)switchTo(id);openLib(false);return}
+  if(a==='ren'){renId=renId===id?null:id;renderLib()}
+  else if(a==='dup'){save();const nid='p'+Date.now().toString(36);try{localStorage.setItem('nilai-p-'+nid,localStorage.getItem('nilai-p-'+id)||JSON.stringify(DEF))}catch(x){}const o=IDX.list.find(p=>p.id===id);IDX.list.push({id:nid,name:o.name+' (salinan)'});save();renderLib()}
+  else if(a==='del'){if(IDX.list.length<2)return;if(delId!==id){delId=id;renderLib();return}
+    delId=null;IDX.list=IDX.list.filter(p=>p.id!==id);try{localStorage.removeItem('nilai-p-'+id)}catch(x){}
+    if(IDX.cur===id){IDX.cur=IDX.list[0].id;loadProj(IDX.cur);save();renderAll()}else{save();renderLib()}}
+};
+$('#libl').addEventListener('change',e=>{if(!e.target.classList.contains('rn'))return;const id=e.target.closest('.li').dataset.id;const v=e.target.value.trim();if(v)IDX.list.find(p=>p.id===id).name=v;renId=null;save();renderAll()});
+$('#libl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('rn'))e.target.blur()});
+$('#libl').addEventListener('focusout',e=>{if(renId&&e.target.classList.contains('rn')){renId=null;setTimeout(renderLib,0)}});
+$('#addp').onclick=()=>{const v=$('#newn').value.trim();if(!v)return;save();const id=newProj(v,S);$('#newn').value='';switchTo(id);openLib(false)};
+$('#six').onclick=()=>{save();for(let n=1;n<=6;n++){const nm='Kelas '+n;if(!IDX.list.some(p=>p.name.toLowerCase()===nm.toLowerCase()))newProj(nm,S)}IDX.list.sort((a,b)=>a.name.localeCompare(b.name,'id',{numeric:true}));save();renderLib()};
+renderAll();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
